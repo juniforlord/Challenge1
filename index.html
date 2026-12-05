@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8a1c2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="암송 카드">
+<title>Challenge 1권 암송 카드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 조용한 성경공부 교재를 손에 쥐는 모바일 앱
+   IDEA: 코팅된 교재 한 줄을 오려 만든 낱장 카드, 뒤집으면 말씀
+   PICTURE: 화면을 가득 채운 카드 한 장, 탭하면 뒤집힘
+   COLOUR and TYPE: 포도주색 앱바, 흰 카드, 먹색 글씨 / Noto Sans KR + Gowun Batang(말씀)
+   LAYOUT: 상단 앱바+질문 탭, 가운데 카드, 하단 고정 버튼 바 */
+:root{color-scheme:light dark;--bg:light-dark(#f2efe9,#121316);--card:light-dark(#ffffff,#1f2025);--ink:light-dark(#1b1b1d,#ece9e3);--sub:light-dark(#6b6862,#a19d95);--line:light-dark(#e2ddd4,#33343a);--ac:#8a1c2b;--acink:light-dark(#8a1c2b,#ee97a3);--acbg:light-dark(#f6e9eb,#3a2328)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+.top{background:var(--ac);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:18px;margin:0;font-weight:700}
+.count{font-size:14px;opacity:.85;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px;background:rgba(0,0,0,.22);padding:4px;border-radius:12px}
+.seg a{min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:#fff;text-decoration:none;font-weight:600;font-size:15px;opacity:.8}
+.seg a[aria-current=true]{background:#fff;color:var(--ac);opacity:1}
+.seg a:focus-visible,button:focus-visible,.card:focus-visible{outline:3px solid var(--acink);outline-offset:2px}
+.qtitle{margin:10px 0 0;font-size:14px;line-height:1.45;opacity:.95;text-wrap:balance;word-break:keep-all}
+.prog{height:3px;background:var(--line)}.prog i{display:block;height:100%;background:var(--acink);transition:width .3s}
+.stage{flex:1;padding:16px max(16px,env(safe-area-inset-left)) 12px;display:flex;flex-direction:column;min-height:0}
+.card{flex:1;min-height:0;perspective:1400px;cursor:pointer;user-select:none;outline:none;border-radius:20px}
+.inner{position:relative;height:100%;transition:transform .5s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.card.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(22px,6vw,36px);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;box-shadow:0 14px 34px -20px rgba(0,0,0,.35)}
+.back{transform:rotateY(180deg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.num{font-weight:700;color:var(--acink);font-size:14px}
+.front .ans{margin:auto 0;font-size:clamp(23px,6.4vw,31px);line-height:1.45;font-weight:700;text-wrap:balance;word-break:keep-all}
+.hint{color:var(--sub);font-size:13px;text-align:center}
+.back .ans{font-size:16px;font-weight:700;margin:6px 0 4px;word-break:keep-all}
+.v{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:10px}
+.ref{display:inline-block;background:var(--acbg);color:var(--acink);font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.txt{font-family:"Gowun Batang",serif;font-size:18px;line-height:1.85;margin:8px 0 0;word-break:keep-all}
+.card.in .inner{animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateX(var(--dx,24px))}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}.card.in .inner{animation:none}}
+.bar{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--bg)}
+.bar button{height:54px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 16px "Noto Sans KR",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bar button:disabled{opacity:.3;cursor:default}
+.bar .flip{background:var(--ac);border-color:var(--ac);color:#fff}
+.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(min-height:900px){.stage{padding-top:28px;padding-bottom:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="row"><h1>Challenge 1권</h1><span class="count" id="count"></span></div>
+    <nav class="seg" id="tabs" aria-label="주제 질문"></nav>
+    <p class="qtitle" id="qtitle"></p>
+  </header>
+  <div class="prog"><i id="prog"></i></div>
+  <main class="stage">
+    <div class="card" id="card" tabindex="0" role="button" aria-label="카드 뒤집기"></div>
+  </main>
+  <footer class="bar">
+    <button id="prev" aria-label="이전 카드"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="flip" class="flip">말씀 보기</button>
+    <button id="next" aria-label="다음 카드"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </footer>
+</div>
+<script>
+{
+const Q=[
+{id:'q1',label:'Q1',title:'Challenge 1권Q 1. 성경이 참되다는 사실을 어떻게 알 수 있을까요?',cards:[
+['1. 성경은 하나님의 말씀이기 때문입니다.',[['예레미야 10:10a','오직 여호와는 참 하나님이시오 살아 계신 하나님이시오'],['요한복음 17:17b','아버지의 말씀은 진리니이다'],['시편 119:42b','내가 주의 말씀을 의지함이니이다']]],
+['2. 하나님께서 그분의 말씀을 순전하다고 말씀하시기 때문입니다.',[['잠언 30:5-6','하나님의 말씀은 다 순전하며 하나님은 그를 의지하는 자의 방패시니라 너는 그의 말씀에 더하지 말라 그가 너를 책망하시겠고 너는 거짓말하는 자가 될까 두려우니라']]],
+['3. 수많은 사람들이 성경에 등장하는 사건들을 직접 목격했기 때문입니다.',[['베드로후서 1:16','우리 주 예수 그리스도의 능력과 강림하심을 너희에게 알게 한 것이 교묘히 만든 이야기를 따른 것이 아니요 우리는 그의 크신 위엄을 친히 본 자라']]],
+['4. 성경은 역사적으로 정확하기 때문입니다.',[['요한일서 1:1','태초부터 있는 생명의 말씀에 관하여는 우리가 들은 바요 눈으로 본 바요 자세히 보고 우리의 손으로 만진 바라']]],
+['5. 하나님께서 성경을 기록하기 위해 사용하신 40명의 사람들의 기록이 모두 일치하기 때문입니다.',[['누가복음 1:1-2','우리 중에 이루어진 사실에 대하여 처음부터 목격자와 말씀의 일꾼 된 자들이 전하여 준 그대로 내력을 저술하려고 붓을 든 사람이 많은지라']]],
+['6. 40명의 성경 저자들이 1,500년 동안 각자 기록한 성경의 내용이 모두 일치하기 때문입니다.',[['베드로후서 1:21','예언은 언제든지 사람의 뜻으로 낸 것이 아니요 오직 성령의 감동하심을 받은 사람들이 하나님께 받아 말한 것임이라']]],
+['7. 성경에서 예언한 사건들이 정말로 일어났기 때문입니다.',[['신명기 18:22','만일 선지자가 있어 여호와의 이름으로 말한 일에 증험도 없고 성취함도 없으면 이는 여호와께서 말씀하신 것이 아니요 그 선지자가 제 마음대로 한 말이니 너는 그를 두려워하지 말지니라']]],
+['8. 성경은 사람들의 삶을 변화시키기 때문입니다.',[['사도행전 16:29-31','간수가 등불을 달라고 하며 뛰어 들어가 무서워 떨며 바울과 실라 앞에 엎드리고 그들을 데리고 나가 이르되 선생들이여 내가 어떻게 하여야 구원을 받으리이까 하거늘 이르되 주 예수를 믿으라 그리하면 너와 네 집이 구원을 받으리라 하고']]]
+]},
+{id:'q2',label:'Q2',title:'주제질문 Q 2. 내가 하나님에 대하여 무엇을 알아야 할까요?',cards:[
+['1. 하나님은 나에게 최고의 선물을 주셨습니다.',[['에베소서 2:8-9','너희는 그 은혜에 의하여 믿음으로 말미암아 구원을 받았으니 이것은 너희에게서 난 것이 아니요 하나님의 선물이라 행위에서 난 것이 아니니 이는 누구든지 자랑하지 못하게 함이라']]],
+['2. 하나님께서 내가 그분을 영화롭게 하기를 원하십니다.',[['출애굽기 20:3-4','너는 나 외에는 다른 신들을 네게 두지 말라 너를 위하여 새긴 우상을 만들지 말고 또 위로 하늘에 있는 것이나 아래로 땅에 있는 것이나 땅 아래 물 속에 있는 것의 어떤 형상도 만들지 말며'],['출애굽기 20:5a','그것들에게 절하지 말며 그것들을 섬기지 말라'],['출애굽기 20:7a-8','너는 네 하나님 여호와의 이름을 망령되게 부르지 말라 안식일을 기억하여 거룩하게 지키라']]],
+['3. 하나님께서는 내가 우리 가족과 이웃을 존중하기를 원하십니다.',[['출애굽기 20:12-15','네 부모를 공경하라 그리하면 네 하나님 여호와가 네게 준 땅에서 네 생명이 길리라 살인하지 말라 간음하지 말라 도둑질하지 말라'],['출애굽기 20:16-17','네 이웃에 대하여 거짓 증거하지 말라 네 이웃의 집을 탐내지 말라 네 이웃의 아내나 그의 남종이나 그의 여종이나 그의 소나 그의 나귀나 무릇 네 이웃의 소유를 탐내지 말라']]],
+['4. 하나님은 자비로우신 분이십니다.',[['디도서 3:5','우리를 구원하시되 우리가 행한 바 의로운 행위로 말미암지 아니하고 오직 그의 긍휼하심을 따라 중생의 씻음과 성령의 새롭게 하심으로 하셨나니']]],
+['5. 하나님은 신실하신 분이십니다.',[['고린도전서 1:9','너희를 불러 그의 아들 예수 그리스도 우리 주와 더불어 교제하게 하시는 하나님은 미쁘시도다']]],
+['6. 하나님은 이 세상을 사랑하십니다.',[['요한복음 5:24','내가 진실로 진실로 너희에게 이르노니 내 말을 듣고 또 나 보내신 이를 믿는 자는 영생을 얻었고 심판에 이르지 아니하나니 사망에서 생명으로 옮겼느니라']]],
+['7. 하나님께서는 나에 대한 모든 권위를 가지고 계십니다.',[['마태복음 28:18','예수께서 나아와 말씀하여 이르시되 하늘과 땅의 모든 권세를 내게 주셨으니']]],
+['8. 하나님께서는 나를 돌보고 계십니다.',[['누가복음 12:6-7','참새 다섯 마리가 두 앗사리온에 팔리는 것이 아니냐 그러나 하나님 앞에는 그 하나도 잊어버리시는 바 되지 아니하는도다 너희에게는 심지어 머리털까지도 다 세신 바 되었나니 두려워하지 말라 너희는 많은 참새보다 더 귀하니라']]]
+]},
+{id:'q3',label:'Q3',title:'Challenge 1권Q 3. 내가 주 예수 그리스도에 대하여 무엇을 알아야 될까요?',cards:[
+['1. 예수님께서는 인간이 되심으로 하나님이 계획하신 일들을 다 이루셨습니다.',[['마태복음 1:21','아들을 낳으리니 이름을 예수라 하라 이는 그가 자기 백성을 그들의 죄에서 구원할 자이심이라 하니라']]],
+['2. 주 예수 그리스도로 말미암아 내가 사랑받고 있습니다.',[['로마서 5:8','우리가 아직 죄인 되었을 때에 그리스도께서 우리를 위하여 죽으심으로 하나님께서 우리에 대한 자기의 사랑을 확증하셨느니라']]],
+['3. 오직 주 예수 그리스도의 죽음과 부활로 말미암아 내가 구원을 받을 수 있습니다.',[['로마서 4:5','일을 아니할지라도 경건하지 아니한 자를 의롭다 하시는 이를 믿는 자에게는 그의 믿음을 의로 여기시나니']]],
+['4. 주 예수 그리스도로 말미암아 내가 용서 받았습니다.',[['에베소서 1:7','우리는 그리스도 안에서 그의 은혜의 풍성함을 따라 그의 피로 말미암아 속량 곧 죄 사함을 받았느니라'],['요한1서 1:9','만일 우리가 우리 죄를 자백하면 그는 미쁘시고 의로우사 우리 죄를 사하시며 우리를 모든 불의에서 깨끗하게 하실 것이요']]],
+['5. 주 예수 그리스도로 말미암아 내가 의로운 사람이 되었습니다.',[['디도서 3:7','우리로 그의 은혜를 힘입어 의롭다 하심을 얻어 영생의 소망을 따라 상속자가 되게 하려 하심이라'],['로마서 3:24','그리스도 예수 안에 있는 속량으로 말미암아 하나님의 은혜로 값 없이 의롭다 하심을 얻은 자 되었느니라']]],
+['6. 주 예수 그리스도로 말미암아 내가 구속, 곧 죄사함을 받았습니다.',[['베드로전서 1:18-19','너희가 알거니와 너희 조상이 물려 준 헛된 행실에서 대속함을 받은 것은 은이나 금 같이 없어질 것으로 된 것이 아니요 오직 흠 없고 점 없는 어린 양 같은 그리스도의 보배로운 피로 된 것이니라']]],
+['7. 주 예수 그리스도로 말미암아 내가 평화를 누릴 수 있습니다.',[['골로새서 1:20','그의 십자가의 피로 화평을 이루사 만물 곧 땅에 있는 것들이나 하늘에 있는 것들이 그로 말미암아 자기와 화목하게 되기를 기뻐하심이라'],['빌립보서 4:7','그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라']]],
+['8. 주 예수 그리스도는 내가 따라야 할 본보기이십니다.',[['베드로전서 2:21','이를 위하여 너희가 부르심을 받았으니 그리스도도 너희를 위하여 고난을 받으사 너희에게 본을 끼쳐 그 자취를 따라오게 하려 하셨느니라']]]
+]},
+{id:'q4',label:'Q4',title:'주제질문 Q 4. 내가 성령님에 대하여 무엇을 알아야 될까요?',cards:[
+['1. 나는 성령으로 세례(침례)를 받아야 합니다.',[['골로새서 2:12','너희가 세례로 그리스도와 함께 장사되고 또 죽은 자들 가운데서 그를 일으키신 하나님의 역사를 믿음으로 말미암아 그 안에서 함께 일으키심을 받았느니라']]],
+['2. 성령으로 충만해진다는 것의 의미를 올바로 알아야 합니다.',[['갈라디아서 5:16','내가 이르노니 너희는 성령을 따라 행하라 그리하면 육체의 욕심을 이루지 아니하리라']]],
+['3. 성령님께서는 내가 기도할 수 있도록 도우십니다.',[['로마서 8:26','이와 같이 성령도 우리의 연약함을 도우시나니 우리는 마땅히 기도할 바를 알지 못하나 오직 성령이 말할 수 없는 탄식으로 우리를 위하여 친히 간구하시느니라']]],
+['4. 나는 성령으로 인치심을 받았습니다.',[['에베소서 4:30','하나님의 성령을 근심하게 하지 말라 그 안에서 너희가 구원의 날까지 인치심을 받았느니라']]],
+['5. 성령님께서 나의 구원을 보증(증거) 하십니다.',[['에베소서 1:14','이는 우리 기업의 보증이 되사 그 얻으신 것을 속량하시고 그의 영광을 찬송하게 하려 하심이라']]],
+['6. 성령의 열매는 사랑, 희락, 화평입니다.',[['갈라디아서 5:22-23','오직 성령의 열매는 사랑과 희락과 화평과 오래 참음과 자비와 양선과 충성과 온유와 절제니 이같은 것을 금지할 법이 없느니라']]],
+['7. 성령의 열매는 오래 참음, 자비, 양선입니다.',[['에베소서 4:1-3','그러므로 주 안에서 갇힌 내가 너희를 권하노니 너희가 부르심을 받은 일에 합당하게 행하여 모든 겸손과 온유로 하고 오래 참음으로 사랑 가운데서 서로 용납하고 평안의 매는 줄로 성령이 하나 되게 하신 것을 힘써 지키라']]],
+['8. 성령의 열매는 충성, 온유, 절제입니다.',[['베드로후서 1:5-7','그러므로 너희가 더욱 힘써 너희 믿음에 덕을, 덕에 지식을, 지식에 절제를, 절제에 인내를, 인내에 경건을, 경건에 형제 우애를, 형제 우애에 사랑을 더하라']]]
+]}
+];
+const $=id=>document.getElementById(id);
+const tabs=$('tabs'),qt=$('qtitle'),card=$('card'),prev=$('prev'),next=$('next'),flip=$('flip'),count=$('count'),prog=$('prog');
+const total=Q.reduce((n,q)=>n+q.cards.length,0);
+let qi=0,ci=0,open=false;
+tabs.innerHTML=Q.map(q=>`<a href="#${q.id}">${q.label}</a>`).join('');
+const save=()=>{try{localStorage.setItem('cc-pos',JSON.stringify({qi,ci}))}catch(e){}};
+function setOpen(v){open=v;card.classList.toggle('open',v);flip.textContent=v?'답 보기':'말씀 보기';if(!v)card.querySelector('.back').scrollTop=0}
+function render(dir){
+  const q=Q[qi],c=q.cards[ci],m=c[0].match(/^(\d+)\.\s*(.*)$/);
+  [...tabs.children].forEach((a,i)=>a.setAttribute('aria-current',i===qi));
+  qt.textContent=q.title;
+  const pos=Q.slice(0,qi).reduce((n,x)=>n+x.cards.length,0)+ci+1;
+  count.textContent=`${pos} / ${total}`;
+  prog.style.width=(pos/total*100)+'%';
+  card.innerHTML=`<div class="inner">
+    <div class="face front"><div class="num">${q.label} · Answer ${m[1]}</div><p class="ans">${m[2]}</p><div class="hint">카드를 누르면 말씀이 보입니다</div></div>
+    <div class="face back"><div class="num">${q.label} · Answer ${m[1]}</div><p class="ans">${m[2]}</p>${c[1].map(v=>`<div class="v"><span class="ref">${v[0]}</span><p class="txt">${v[1]}</p></div>`).join('')}</div>
+  </div>`;
+  card.classList.remove('in');
+  if(dir){card.style.setProperty('--dx',dir>0?'24px':'-24px');void card.offsetWidth;card.classList.add('in')}
+  setOpen(false);
+  prev.disabled=qi===0&&ci===0;
+  next.disabled=qi===Q.length-1&&ci===q.cards.length-1;
+  save();
+}
+function go(d){
+  let q=qi,c=ci+d;
+  if(c<0){if(q===0)return;q--;c=Q[q].cards.length-1}
+  else if(c>=Q[q].cards.length){if(q===Q.length-1)return;q++;c=0}
+  if(q!==qi)history.replaceState(null,'','#'+Q[q].id);
+  qi=q;ci=c;render(d);
+}
+card.addEventListener('click',()=>{if(String(getSelection()))return;setOpen(!open)});
+flip.addEventListener('click',()=>setOpen(!open));
+prev.addEventListener('click',()=>go(-1));
+next.addEventListener('click',()=>go(1));
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+  else if((e.key===' '||e.key==='Enter')&&e.target.tagName!=='A'&&e.target.tagName!=='BUTTON'){e.preventDefault();setOpen(!open)}
+});
+let sx=null,sy=0;
+card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+card.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();go(dx<0?1:-1)}});
+function fromHash(){const i=Q.findIndex(q=>'#'+q.id===location.hash);if(i>=0&&i!==qi){const d=i>qi?1:-1;qi=i;ci=0;render(d)}}
+window.addEventListener('hashchange',fromHash);
+const hi=Q.findIndex(q=>'#'+q.id===location.hash);
+if(hi>=0){qi=hi}else{try{const p=JSON.parse(localStorage.getItem('cc-pos'));if(p&&Q[p.qi]&&Q[p.qi].cards[p.ci]){qi=p.qi;ci=p.ci}}catch(e){}}
+render(0);
+}
+</script>
+</body>
+</html>
